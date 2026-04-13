@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Weekly Schedule Calendar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F1EFE8;min-height:100vh;padding:1.5rem}
+.app{max-width:1100px;margin:auto}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:14px;padding:16px 20px;border:1px solid #D3D1C7;margin-bottom:14px}
+.hdr-left{flex:1}
+.hdr-title{font-size:22px;font-weight:700;color:#2C2C2A}
+.hdr-sub{font-size:12px;color:#888780;margin-top:2px}
+.tab-bar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab-btn{padding:9px 18px;border-radius:10px;border:1px solid #D3D1C7;background:#fff;color:#5F5E5A;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s}
+.tab-btn:hover{background:#F1EFE8}
+.tab-btn.active{background:#534AB7;border-color:#534AB7;color:#fff}
+.btn{padding:7px 14px;border-radius:8px;border:1px solid #B4B2A9;background:#fff;color:#2C2C2A;font-size:12px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#F1EFE8}
+.btn-purple{background:#534AB7;border-color:#534AB7;color:#fff}
+.btn-purple:hover{background:#3C3489}
+.btn-red{background:#FAECE7;border-color:#D85A30;color:#4A1B0C}
+.btn-red:hover{background:#F5C4B3}
+.card{background:#fff;border-radius:14px;border:1px solid #D3D1C7;padding:16px;margin-bottom:14px}
+.card-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-title{font-size:16px;font-weight:700;color:#2C2C2A;flex:1}
+.view{display:none}
+.view.active{display:block}
+.grid-wrap{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:680px}
+th{padding:7px 4px;font-size:11px;font-weight:500;color:#5F5E5A;text-align:center;border-radius:7px}
+.th-time{width:86px}
+.th-day{background:#F1EFE8}
+.th-name{font-size:13px;font-weight:700;color:#2C2C2A}
+.th-tag{font-size:9px;padding:1px 7px;border-radius:10px;margin:2px auto;display:inline-block}
+.th-tag.school{background:#B5D4F4;color:#0C447C}
+.th-tag.weekend{background:#CECBF6;color:#3C3489}
+.th-hrs{font-size:10px;color:#888780}
+tr:hover .time-cell .row-ops{display:flex}
+.time-cell{width:86px;background:#F1EFE8;border-radius:7px;padding:4px 6px;vertical-align:middle;font-size:10px;font-weight:600;color:#5F5E5A;text-align:center;position:relative}
+.row-ops{display:none;position:absolute;top:2px;right:2px;gap:2px;z-index:2}
+.row-op{width:15px;height:15px;border-radius:3px;border:none;font-size:9px;cursor:pointer;background:#fff;color:#5F5E5A;display:flex;align-items:center;justify-content:center}
+.row-op:hover{background:#FAECE7;color:#4A1B0C}
+.act{border-radius:7px;padding:5px 3px;vertical-align:middle;text-align:center;cursor:pointer;outline:2px solid transparent;transition:outline .1s}
+.act:hover{outline:2px solid #7F77DD}
+.act.sel{outline:2.5px solid #534AB7}
+.act-t{font-size:10px;font-weight:700;line-height:1.3}
+.act-s{font-size:9px;opacity:.82;line-height:1.3;margin-top:1px}
+.add-row{width:100%;margin-top:5px;padding:6px;border-radius:7px;border:1px dashed #B4B2A9;background:transparent;color:#888780;font-size:11px;cursor:pointer;font-family:inherit}
+.add-row:hover{background:#F1EFE8}
+.edit-panel{background:#fff;border-radius:14px;border:1px solid #D3D1C7;padding:16px;display:none;margin-bottom:14px}
+.edit-panel.open{display:block}
+.ep-hdr{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.ep-badge{padding:3px 11px;border-radius:20px;font-size:11px;font-weight:700;margin-left:auto}
+.ep-title{font-size:15px;font-weight:700;color:#2C2C2A}
+.ep-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:600px){.ep-fields{grid-template-columns:1fr 1fr}}
+.ep-field label{font-size:11px;color:#5F5E5A;display:block;margin-bottom:3px}
+.ep-field input{width:100%;padding:6px 9px;border-radius:7px;border:1px solid #D3D1C7;background:#F1EFE8;color:#2C2C2A;font-size:12px;font-family:inherit}
+.ep-field input:focus{outline:none;border-color:#534AB7;background:#fff}
+.swatch-label{font-size:11px;color:#5F5E5A;margin-bottom:6px}
+.swatch-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.sw{width:28px;height:28px;border-radius:6px;cursor:pointer;border:2px solid transparent}
+.sw:hover,.sw.on{border-color:#534AB7}
+.ep-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toast{font-size:11px;color:#3B6D11;opacity:0;transition:opacity .4s;margin-right:auto;font-weight:600}
+.toast.show{opacity:1}
+.footnote{font-size:11px;color:#888780;margin-top:10px}
+.act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:700px){.act-grid,.girls-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:450px){.act-grid,.girls-grid{grid-template-columns:1fr}}
+.girls-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.acard{border-radius:12px;padding:12px;border:1.5px solid transparent}
+.acard-title{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;margin-bottom:8px;display:inline-block}
+.acard ul{list-style:none;padding:0}
+.acard li{font-size:12px;color:#2C2C2A;padding:3px 0;display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.adot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#5F5E5A}
+.leg-dot{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+.rules-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:600px){.rules-grid{grid-template-columns:1fr 1fr}}
+.rule-card{background:#EEEDFE;border-radius:10px;padding:10px;border:1px solid #CECBF6}
+.rule-icon{font-size:20px;margin-bottom:4px}
+.rule-title{font-size:12px;font-weight:700;color:#3C3489;margin-bottom:2px}
+.rule-text{font-size:11px;color:#534AB7;line-height:1.4}
+.star-chart{background:#FAEEDA;border-radius:12px;border:1.5px solid #EF9F27;padding:14px;margin-top:14px}
+.star-days{display:flex;gap:6px;flex-wrap:wrap}
+.star-day{flex:1;min-width:80px;background:#fff;border-radius:10px;padding:8px 6px;text-align:center;border:1px solid #FAC775}
+.star-day-name{font-size:11px;font-weight:700;color:#633806;margin-bottom:6px}
+.stars-row{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.star-btn{width:24px;height:24px;cursor:pointer;background:none;border:none;font-size:16px;line-height:1;padding:0;transition:transform .1s;font-family:inherit}
+.star-btn:hover{transform:scale(1.25)}
+.spinner-box{text-align:center;margin-top:14px;padding:16px;background:#EEEDFE;border-radius:12px;border:1.5px solid #AFA9EC}
+.spin-result{margin-top:12px;padding:12px;background:#fff;border-radius:10px;border:1px solid #CECBF6;display:none}
+.spin-a{font-size:16px;font-weight:700;color:#3C3489}
+.spin-s{font-size:12px;color:#534AB7;margin-top:4px}
+.section-title{font-size:13px;font-weight:700;color:#5F5E5A;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #D3D1C7}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-title">⭐ My Weekly Schedule Calendar ⭐</div>
+    <div class="hdr-sub">Your complete weekly plan — tap any tab to explore all sections! 🌈</div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('schedule',this)">📅 Weekly Schedule</button>
+  <button class="tab-btn" onclick="showTab('activities',this)">🌿 Offline Activities</button>
+  <button class="tab-btn" onclick="showTab('girls',this)">💖 Girls Weekend Fun</button>
+  <button class="tab-btn" onclick="showTab('rules',this)">📋 Rules &amp; Stars</button>
+</div>
+
+<!-- SCHEDULE -->
+<div id="tab-schedule" class="view active">
+  <div class="edit-panel" id="edit-panel">
+    <div class="ep-hdr">
+      <div class="ep-title" id="ep-title">Click any cell to edit it</div>
+      <div class="ep-badge" id="ep-badge"></div>
+    </div>
+    <div class="ep-fields">
+      <div class="ep-field"><label>Time label (whole row)</label><input id="ep-time" placeholder="e.g. 7:00 PM" oninput="liveUpdate()"></div>
+      <div class="ep-field"><label>Activity title</label><input id="ep-act" placeholder="e.g. Tablet Time" oninput="liveUpdate()"></div>
+      <div class="ep-field"><label>Subtitle / detail</label><input id="ep-sub" placeholder="e.g. Games &amp; chat!" oninput="liveUpdate()"></div>
+    </div>
+    <div class="swatch-label">Cell color</div>
+    <div class="swatch-row" id="swatch-row"></div>
+    <div class="ep-actions">
+      <span class="toast" id="toast">✓ Saved!</span>
+      <button class="btn btn-red" onclick="deleteSelectedRow()">Delete row</button>
+      <button class="btn" onclick="closePanel()">Cancel</button>
+      <button class="btn btn-purple" onclick="saveCell()">Save changes</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hdr">
+      <div class="card-title">Weekly Schedule</div>
+      <button class="btn" onclick="addRow()">+ Add time slot</button>
+      <button class="btn btn-purple" onclick="saveAll()">💾 Save</button>
+      <button class="btn" onclick="resetCalendar()" style="font-size:11px">Reset</button>
+    </div>
+    <div class="grid-wrap">
+      <table id="cal-table">
+        <thead><tr>
+          <th class="th-time"></th>
+          <th class="th-day"><div class="th-name">📘 Mon</div><span class="th-tag school">School</span><div class="th-hrs">1.5 hrs</div></th>
+          <th class="th-day"><div class="th-name">📘 Tue</div><span class="th-tag school">School</span><div class="th-hrs">1.5 hrs</div></th>
+          <th class="th-day"><div class="th-name">📖 Wed</div><span class="th-tag school">School</span><div class="th-hrs">1.5 hrs</div></th>
+          <th class="th-day"><div class="th-name">📘 Thu</div><span class="th-tag school">School</span><div class="th-hrs">1.5 hrs</div></th>
+          <th class="th-day"><div class="th-name">🌟 Fri</div><span class="th-tag school">School</span><div class="th-hrs">2 hrs</div></th>
+          <th class="th-day"><div class="th-name">🎉 Sat</div><span class="th-tag weekend">Weekend</span><div class="th-hrs">3 hrs</div></th>
+          <th class="th-day"><div class="th-name">⛪ Sun</div><span class="th-tag weekend">Weekend</span><div class="th-hrs">2.5 hrs</div></th>
+        </tr></thead>
+        <tbody id="cal-body"></tbody>
+      </table>
+      <button class="add-row" onclick="addRow()">+ Add time slot</button>
+    </div>
+    <p class="footnote">* Tuesday Movie Night runs 7:00–9:00 PM twice a month — bedtime moves to 9:00 PM on those nights.</p>
+  </div>
+  <div class="card">
+    <div class="section-title">Color legend</div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+
+<!-- OFFLINE ACTIVITIES -->
+<div id="tab-activities" class="view">
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">🌿 Fun Things To Do Without a Tablet!</div></div>
+    <p style="font-size:13px;color:#5F5E5A;margin-bottom:14px">Bored? Pick any activity below and have an AWESOME time!</p>
+    <div class="act-grid" id="act-grid"></div>
+  </div>
+  <div class="card">
+    <div class="section-title">🎲 Can't decide? Spin the wheel!</div>
+    <div class="spinner-box">
+      <button class="btn btn-purple" onclick="spinActivity()" style="font-size:14px;padding:10px 24px;border-radius:24px">✨ Pick a random activity!</button>
+      <div class="spin-result" id="spin-result">
+        <div class="spin-a" id="spin-a"></div>
+        <div class="spin-s" id="spin-s"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GIRLS WEEKEND -->
+<div id="tab-girls" class="view">
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">💖 Girls Weekend Fun!</div></div>
+    <p style="font-size:13px;color:#5F5E5A;margin-bottom:14px">Awesome things to do with your girlfriends every weekend!</p>
+    <div class="girls-grid" id="girls-grid"></div>
+  </div>
+</div>
+
+<!-- RULES & STARS -->
+<div id="tab-rules" class="view">
+  <div class="card">
+    <div class="card-hdr"><div class="card-title">📋 The Golden Rules</div></div>
+    <div class="rules-grid" id="rules-grid"></div>
+  </div>
+  <div class="card">
+    <div class="section-title">⭐ My Weekly Star Chart</div>
+    <p style="font-size:12px;color:#633806;margin-bottom:12px">Tap a star each day you do an offline activity! Earn 5 stars = choose a fun reward! 🎉</p>
+    <div class="star-days" id="star-days"></div>
+    <div style="text-align:right;margin-top:10px">
+      <button class="btn" onclick="resetStars()" style="font-size:11px">Reset stars</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+const COLORS=[{n:'Blue',v:'#E6F1FB',t:'#0C447C'},{n:'Purple',v:'#EEEDFE',t:'#3C3489'},{n:'Teal',v:'#E1F5EE',t:'#085041'},{n:'Green',v:'#EAF3DE',t:'#27500A'},{n:'Amber',v:'#FAEEDA',t:'#633806'},{n:'Pink',v:'#FBEAF0',t:'#72243E'},{n:'Coral',v:'#FAECE7',t:'#4A1B0C'},{n:'Sleep',v:'#AFA9EC',t:'#26215C'},{n:'Church/Movie',v:'#F4C0D1',t:'#72243E'},{n:'Bible',v:'#CECBF6',t:'#3C3489'},{n:'Reading',v:'#9FE1CB',t:'#085041'},{n:'Gray',v:'#D3D1C7',t:'#444441'},{n:'Blue mid',v:'#B5D4F4',t:'#0C447C'},{n:'Amber mid',v:'#FAC775',t:'#633806'}];
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DR=[
+  {id:'r0',time:'☀️ Wake Up',cells:[{t:'☀️ WAKE UP',s:'6:30 AM',c:'#AFA9EC'},{t:'☀️ WAKE UP',s:'6:30 AM',c:'#AFA9EC'},{t:'☀️ WAKE UP',s:'6:30 AM',c:'#AFA9EC'},{t:'☀️ WAKE UP',s:'6:30 AM',c:'#AFA9EC'},{t:'☀️ WAKE UP',s:'6:30 AM',c:'#AFA9EC'},{t:'😴 WAKE UP',s:'7:30 AM (sleep in!)',c:'#CECBF6'},{t:'😴 WAKE UP',s:'7:30 AM (sleep in!)',c:'#CECBF6'}]},
+  {id:'r1',time:'🌅 Morning',cells:[{t:'🎒 Get ready',s:'for school',c:'#E6F1FB'},{t:'🎒 Get ready',s:'for school',c:'#E6F1FB'},{t:'🎒 Get ready',s:'for school',c:'#E6F1FB'},{t:'🎒 Get ready',s:'for school',c:'#E6F1FB'},{t:'🎒 Get ready',s:'for school',c:'#EAF3DE'},{t:'🧹 Morning',s:'chores',c:'#EAF3DE'},{t:'⛪ CHURCH',s:'Morning service',c:'#F4C0D1'}]},
+  {id:'r2',time:'🕞 3:30–4:00 PM',cells:[{t:'📱 Brain break',s:'edu apps',c:'#E6F1FB'},{t:'📱 Brain break',s:'edu apps',c:'#E6F1FB'},{t:'📱 Brain break',s:'edu apps',c:'#E6F1FB'},{t:'📱 Brain break',s:'edu apps',c:'#E6F1FB'},{t:'💬 Check in',s:'with friends',c:'#E6F1FB'},{t:'🎮 TABLET TIME',s:'Games & YouTube',c:'#EEEDFE'},{t:'🎮 TABLET TIME',s:'Movies & art',c:'#EEEDFE'}]},
+  {id:'r3',time:'🕓 4:00–5:30 PM',cells:[{t:'🚴 Outdoor play',s:'bike/walk/sport',c:'#E1F5EE'},{t:'🚴 Outdoor play',s:'bike/walk/sport',c:'#E1F5EE'},{t:'🚴 Outdoor play',s:'bike/walk/sport',c:'#E1F5EE'},{t:'🚴 Outdoor play',s:'bike/walk/sport',c:'#E1F5EE'},{t:'🌳 Outside fun',s:'play & explore',c:'#E1F5EE'},{t:'🌳 Outside',s:'adventures',c:'#E1F5EE'},{t:'🌳 Outside',s:'adventures',c:'#E1F5EE'}]},
+  {id:'r4',time:'🕔 5:00–6:00 PM',cells:[{t:'📚 Homework',s:'zone',c:'#E6F1FB'},{t:'📚 Homework',s:'zone',c:'#E6F1FB'},{t:'📚 Homework',s:'zone',c:'#E6F1FB'},{t:'📚 Homework',s:'zone',c:'#E6F1FB'},{t:'🍽️ Dinner',s:'& family',c:'#EAF3DE'},{t:'🍳 Lunch &',s:'cook together',c:'#FAEEDA'},{t:'🍽️ Family lunch',s:'& rest',c:'#EAF3DE'}]},
+  {id:'r5',time:'🕕 6:00–7:00 PM',cells:[{t:'🍽️ Dinner &',s:'family time',c:'#EAF3DE'},{t:'🍽️ Dinner &',s:'family time',c:'#EAF3DE'},{t:'🍽️ Dinner &',s:'family time',c:'#EAF3DE'},{t:'🍽️ Dinner &',s:'family time',c:'#EAF3DE'},{t:'🎨 TABLET TIME',s:'Creative apps',c:'#EEEDFE'},{t:'🎮 TABLET TIME',s:'Chat & stream',c:'#FAEEDA'},{t:'📖 Read a book',s:'or prep bag',c:'#9FE1CB'}]},
+  {id:'r6',time:'🕖 7:00–9:00 PM',cells:[{t:'🎮 TABLET TIME',s:'Games & chat!',c:'#FAEEDA'},{t:'🎬 MOVIE NIGHT',s:'2x/month 7–9 PM',c:'#F4C0D1'},{t:'📖 BIBLE STUDY',s:'Family devotion',c:'#CECBF6'},{t:'🎮 TABLET TIME',s:'Games & chat!',c:'#FAEEDA'},{t:'🎲 Family game',s:'night!',c:'#FBEAF0'},{t:'🎨 Crafts/baking',s:'or drawing',c:'#FBEAF0'},{t:'🎵 TABLET TIME',s:'Music & art',c:'#FAEEDA'}]},
+  {id:'r7',time:'📖 8:00–8:20 PM',cells:[{t:'📖 READ',s:'20 min book',c:'#9FE1CB'},{t:'📖 READ',s:'20 min book',c:'#9FE1CB'},{t:'📖 READ',s:'20 min book',c:'#9FE1CB'},{t:'📖 READ',s:'20 min book',c:'#9FE1CB'},{t:'📖 READ',s:'20 min book',c:'#9FE1CB'},{t:'📖 READ',s:'20 min book',c:'#9FE1CB'},{t:'📖 READ',s:'20 min book',c:'#9FE1CB'}]},
+  {id:'r8',time:'😴 Bedtime',cells:[{t:'😴 BEDTIME',s:'8:30 PM',c:'#AFA9EC'},{t:'😴 BEDTIME',s:'8:30/9:00* PM',c:'#AFA9EC'},{t:'😴 BEDTIME',s:'8:30 PM',c:'#AFA9EC'},{t:'😴 BEDTIME',s:'8:30 PM',c:'#AFA9EC'},{t:'😴 BEDTIME',s:'9:00 PM',c:'#AFA9EC'},{t:'😴 BEDTIME',s:'9:30 PM',c:'#CECBF6'},{t:'😴 BEDTIME',s:'9:00 PM',c:'#CECBF6'}]},
+];
+const ACT=[
+  {title:'🏃 Get Active!',a:'#3B6D11',bg:'#EAF3DE',b:'#97C459',items:['🚴 Ride your bike or scooter','🪢 Jump rope or hula hoop','🏀 Shoot hoops or kick a ball','🥾 Go for a nature walk or hike','💃 Dance to your favourite songs','🧘 Do a yoga or stretch session']},
+  {title:'🎨 Get Creative!',a:'#534AB7',bg:'#EEEDFE',b:'#AFA9EC',items:['✏️ Draw, sketch, or paint','📿 Make friendship bracelets','📝 Write a story or comic book','📓 Decorate your journal','🛋️ DIY room decor crafts','🧶 Knit, sew, or crochet']},
+  {title:'🧁 In the Kitchen!',a:'#854F0B',bg:'#FAEEDA',b:'#EF9F27',items:['🍪 Bake cookies or brownies','🍕 Make homemade pizza','🎂 Decorate cupcakes','🥤 Make smoothies or lemonade','🥗 Try a new snack recipe','🍳 Help cook dinner']},
+  {title:'📚 Learn Something!',a:'#185FA5',bg:'#E6F1FB',b:'#85B7EB',items:['📖 Read a book or graphic novel','🌿 Start a nature journal','🪄 Learn a magic trick','🎵 Practice a musical instrument','🔬 Try a science experiment','🃏 Learn card tricks or juggling']},
+  {title:'🎲 Play & Hang Out!',a:'#993556',bg:'#FBEAF0',b:'#ED93B1',items:['🎯 Board games or card games','🏰 Build a blanket fort','🧩 Puzzles (100–500 pieces)','👯 Have a friend come over','✉️ Write letters to a pen pal','🎤 Put on a mini talent show']},
+  {title:'🌱 Help Out!',a:'#0F6E56',bg:'#E1F5EE',b:'#5DCAA5',items:['🌻 Garden or plant some seeds','🚗 Wash the family car','🧹 Organise your bedroom','🐾 Walk or play with a pet','🎁 Donate old toys or clothes','🤝 Help a neighbour or family']},
+];
+const SPIN=[{a:'🎨 Draw or paint something!',s:'Pick your fave colors and make a masterpiece.'},{a:'🚴 Hop on your bike!',s:'Explore the neighborhood today.'},{a:'🧁 Bake something yummy!',s:'Ask a grown-up and pick a fun recipe.'},{a:'📖 Read a chapter book!',s:'Pick up where you left off.'},{a:'🃏 Play a card game!',s:'Uno, Go Fish, Crazy 8s — challenge someone!'},{a:'🌳 Go outside for 20 minutes!',s:'Breathe fresh air and notice nature.'},{a:'✏️ Write a short story!',s:'Make up wild characters and adventures!'},{a:'🎵 Learn a song on an instrument!',s:'10 minutes of practice makes you better!'},{a:'🏰 Build a blanket fort!',s:'Grab pillows and sheets — cozy time!'},{a:'🌻 Plant something!',s:'A seed or flower — watch it grow!'},{a:'🧩 Work on a puzzle!',s:'Put on music and fit those pieces.'},{a:'✉️ Write a letter to a friend!',s:'Snail mail is extra special!'},{a:'🎤 Put on a mini talent show!',s:'Sing, dance, act — perform for the family!'},{a:'🥤 Make a snack from scratch!',s:'Lemonade, trail mix, or a smoothie!'},{a:'📓 Decorate your journal!',s:'Stickers, drawings, washi tape — make it YOU.'}];
+const GIRLS=[
+  {title:'📓 Journal Building',a:'#993556',bg:'#FBEAF0',b:'#ED93B1',items:['🎨 Decorate a blank notebook cover','📸 Add photos, stickers & washi tape','💭 Write goals, dreams & fave quotes','✏️ Draw doodles & patterns on pages','❤️ Make a things I love collage page','💌 Write letters to your future self','🙏 Create a gratitude page together']},
+  {title:'🌟 Vision Boards',a:'#534AB7',bg:'#EEEDFE',b:'#AFA9EC',items:['✂️ Cut out magazine pics & quotes','🎯 Pick a theme: travel, goals, style','🖼️ Glue onto a poster board or canvas','✍️ Add drawings & hand-lettered words','💬 Share your vision & dreams aloud','🏠 Hang them up in your bedroom!','🔄 Update it every few months']},
+  {title:'💅 DIY Spa Day',a:'#72243E',bg:'#FBEAF0',b:'#F4C0D1',items:['🍯 Make a DIY face mask (honey+oats)','💅 Paint each other\'s nails','💇 Do hair braids or fun updos','🥒 Make cucumber eye pads','🧴 Mix your own sugar body scrub','🦶 Give each other mini foot soaks','🎬 Wrap up in robes & watch a movie']},
+  {title:'🎂 Baking Party',a:'#854F0B',bg:'#FAEEDA',b:'#EF9F27',items:['🍪 Decorate sugar cookies with icing','🌈 Make a rainbow layer cake','☕ DIY hot cocoa bar with toppings','🍫 Bake brownies & cut fun shapes','⚡ Make no-bake energy balls','🍕 Create your own pizza from scratch','🥤 Have a smoothie bowl competition']},
+  {title:'🎨 Arts & Crafts',a:'#993C1D',bg:'#FAECE7',b:'#F0997B',items:['🪨 Paint rocks with cute designs','👕 Make tie-dye t-shirts or tote bags','📿 Create friendship bracelets','🔖 Design custom bookmarks','🧵 Sew simple pillowcases together','🌿 Build a terrarium in a glass jar','🕯️ Make scented candles or lip balm']},
+  {title:'👗 Dress Up & Style',a:'#854F0B',bg:'#FAEEDA',b:'#FAC775',items:['👚 Put together fun outfit combos','💄 Do each other\'s makeup (play style!)','💍 Design your own accessories','📸 Create a fashion lookbook together','🎀 Make DIY headbands or hair clips','👑 Have a mini fashion show at home','🔄 Swap accessories for the day']},
+  {title:'🎮 Games & Challenges',a:'#085041',bg:'#E1F5EE',b:'#5DCAA5',items:['🏆 Host a trivia night with prizes','🎭 Play Pictionary or Charades','⏱️ Do a baking challenge with a timer','💃 Learn a fun dance together','💖 Play Truth or Dare (keep it kind!)','🃏 Build the tallest tower from cards','🔤 Have a spelling bee or quiz battle']},
+  {title:'🌿 Outdoor Adventures',a:'#27500A',bg:'#EAF3DE',b:'#97C459',items:['🧺 Have a backyard picnic together','🔍 Go on a neighbourhood scavenger hunt','🏃 Set up an obstacle course outside','🌟 Stargaze with a printed star map','🌸 Plant a flower pot each to take home','🖍️ Make sidewalk chalk art murals','⛺ Camp out in the backyard overnight']},
+  {title:'🎬 Movie & Chill Night',a:'#185FA5',bg:'#E6F1FB',b:'#85B7EB',items:['🏰 Build the ultimate blanket fort','🍿 Make a DIY popcorn toppings bar','📺 Pick a movie series to binge','🎭 Write & perform your own movie scene','🍕 Make themed snacks to match the film','🏆 Do movie trivia with prizes','🎬 Act out scenes from your fave shows']},
+];
+const RULES=[{i:'🍽️',t:'No tablets at meals',s:'Meals are for talking and tasting!'},{i:'📚',t:'Homework first!',s:'School work before screen time.'},{i:'🌙',t:'Tablet charges overnight',s:'In the kitchen, not the bedroom!'},{i:'🏃',t:'Move every hour',s:'Eyes and body need a break!'},{i:'⭐',t:'Earn bonus minutes',s:'Good deeds = up to +30 mins!'},{i:'📵',t:'No screens after 8:30',s:'Protect your precious sleep!'},{i:'🌿',t:'Offline time is cool too',s:'Every hour offline = 1 star!'},{i:'💬',t:'Talk about what you see',s:'Tell a trusted adult if weird.'},{i:'🙏',t:'Church & Bible study',s:'Sunday church + Wed devotion first!'}];
+
+let rows=[],selRow=null,selCol=null,editColor='#FAEEDA',nextId=50;
+
+function getTC(bg){const m={'#E6F1FB':'#0C447C','#EEEDFE':'#3C3489','#E1F5EE':'#085041','#EAF3DE':'#27500A','#FAEEDA':'#633806','#FBEAF0':'#72243E','#FAECE7':'#4A1B0C','#AFA9EC':'#26215C','#F4C0D1':'#72243E','#CECBF6':'#3C3489','#9FE1CB':'#085041','#D3D1C7':'#444441','#B5D4F4':'#0C447C','#FAC775':'#633806'};return m[bg]||'#2C2C2A';}
+
+function showTab(id,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function buildSwatches(){
+  const sr=document.getElementById('swatch-row');
+  sr.innerHTML='';
+  COLORS.forEach(col=>{
+    const d=document.createElement('div');
+    d.className='sw'+(editColor===col.v?' on':'');
+    d.style.background=col.v;
+    d.title=col.n;
+    d.addEventListener('click',()=>{editColor=col.v;buildSwatches();liveUpdate();});
+    sr.appendChild(d);
+  });
+}
+
+function buildLegend(){
+  const el=document.getElementById('legend');
+  [{n:'🎮 Tablet time',v:'#FAEEDA'},{n:'🎮 Tablet (purple)',v:'#EEEDFE'},{n:'🚴 Outdoor/active',v:'#E1F5EE'},{n:'🍽️ Family time',v:'#EAF3DE'},{n:'📚 Study/homework',v:'#E6F1FB'},{n:'⛪ Church/Movie',v:'#F4C0D1'},{n:'📖 Bible study',v:'#CECBF6'},{n:'📖 Daily reading',v:'#9FE1CB'},{n:'🎨 Creative/wind down',v:'#FBEAF0'},{n:'😴 Sleep/wake up',v:'#AFA9EC'}].forEach(i=>{
+    const d=document.createElement('div');d.className='leg-item';
+    d.innerHTML=`<div class="leg-dot" style="background:${i.v}"></div>${i.n}`;
+    el.appendChild(d);
+  });
+}
+
+function buildActGrid(){
+  const el=document.getElementById('act-grid');
+  ACT.forEach(cat=>{
+    const c=document.createElement('div');c.className='acard';
+    c.style.cssText=`background:${cat.bg};border-color:${cat.b}`;
+    c.innerHTML=`<div class="acard-title" style="background:${cat.b};color:${cat.a}">${cat.title}</div><ul>${cat.items.map(i=>`<li><span class="adot" style="background:${cat.a}"></span>${i}</li>`).join('')}</ul>`;
+    el.appendChild(c);
+  });
+}
+
+function buildGirlsGrid(){
+  const el=document.getElementById('girls-grid');
+  GIRLS.forEach(cat=>{
+    const c=document.createElement('div');c.className='acard';
+    c.style.cssText=`background:${cat.bg};border-color:${cat.b}`;
+    c.innerHTML=`<div class="acard-title" style="background:${cat.b};color:${cat.a}">${cat.title}</div><ul>${cat.items.map(i=>`<li><span class="adot" style="background:${cat.a}"></span>${i}</li>`).join('')}</ul>`;
+    el.appendChild(c);
+  });
+}
+
+function buildRules(){
+  const el=document.getElementById('rules-grid');
+  RULES.forEach(r=>{
+    const d=document.createElement('div');d.className='rule-card';
+    d.innerHTML=`<div class="rule-icon">${r.i}</div><div class="rule-title">${r.t}</div><div class="rule-text">${r.s}</div>`;
+    el.appendChild(d);
+  });
+}
+
+function buildStarChart(){
+  const el=document.getElementById('star-days');
+  let stars=JSON.parse(localStorage.getItem('cal_stars')||'{}');
+  DAYS.forEach(day=>{
+    const div=document.createElement('div');div.className='star-day';
+    div.innerHTML=`<div class="star-day-name">${day}</div><div class="stars-row" id="stars-${day}"></div>`;
+    el.appendChild(div);
+    const row=document.getElementById('stars-'+day);
+    for(let i=0;i<4;i++){
+      const key=day+'_'+i;
+      const s=document.createElement('button');s.className='star-btn';
+      s.innerHTML=stars[key]?'⭐':'☆';s.style.color=stars[key]?'#BA7517':'#D3D1C7';
+      s.addEventListener('click',()=>{
+        stars[key]=!stars[key];
+        localStorage.setItem('cal_stars',JSON.stringify(stars));
+        s.innerHTML=stars[key]?'⭐':'☆';
+        s.style.color=stars[key]?'#BA7517':'#D3D1C7';
+      });
+      row.appendChild(s);
+    }
+  });
+}
+
+function resetStars(){
+  localStorage.removeItem('cal_stars');
+  document.getElementById('star-days').innerHTML='';
+  buildStarChart();
+  showToast('Stars reset! ⭐');
+}
+
+function spinActivity(){
+  const p=SPIN[Math.floor(Math.random()*SPIN.length)];
+  document.getElementById('spin-a').textContent=p.a;
+  document.getElementById('spin-s').textContent=p.s;
+  document.getElementById('spin-result').style.display='block';
+}
+
+/* ── Core table rendering ── */
+function renderTable(){
+  const tbody=document.getElementById('cal-body');
+  tbody.innerHTML='';
+  rows.forEach((row,ri)=>{
+    const tr=document.createElement('tr');
+
+    /* Time label cell */
+    const tc=document.createElement('td');
+    tc.className='time-cell';
+
+    const lbl=document.createElement('span');
+    lbl.textContent=row.time;
+    tc.appendChild(lbl);
+
+    const ops=document.createElement('div');
+    ops.className='row-ops';
+
+    const upBtn=document.createElement('button');
+    upBtn.className='row-op'; upBtn.title='Move up'; upBtn.textContent='▲';
+    upBtn.addEventListener('click',e=>{e.stopPropagation();moveRow(ri,-1);});
+
+    const dnBtn=document.createElement('button');
+    dnBtn.className='row-op'; dnBtn.title='Move down'; dnBtn.textContent='▼';
+    dnBtn.addEventListener('click',e=>{e.stopPropagation();moveRow(ri,1);});
+
+    const delBtn=document.createElement('button');
+    delBtn.className='row-op'; delBtn.title='Delete row'; delBtn.textContent='✕';
+    delBtn.style.cssText='background:#FAECE7;color:#4A1B0C;';
+    delBtn.addEventListener('click',e=>{e.stopPropagation();deleteRow(ri);});
+
+    ops.appendChild(upBtn); ops.appendChild(dnBtn); ops.appendChild(delBtn);
+    tc.appendChild(ops);
+    tr.appendChild(tc);
+
+    /* Activity cells */
+    row.cells.forEach((cell,ci)=>{
+      const td=document.createElement('td');
+      td.className='act'+(selRow===ri&&selCol===ci?' sel':'');
+      td.style.background=cell.c;
+      const t2=getTC(cell.c);
+
+      const titleEl=document.createElement('div');
+      titleEl.className='act-t'; titleEl.style.color=t2; titleEl.textContent=cell.t;
+      td.appendChild(titleEl);
+
+      if(cell.s){
+        const subEl=document.createElement('div');
+        subEl.className='act-s'; subEl.style.color=t2; subEl.textContent=cell.s;
+        td.appendChild(subEl);
+      }
+      td.addEventListener('click',()=>selectCell(ri,ci));
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── Cell selection & editing ── */
+function selectCell(ri,ci){
+  selRow=ri; selCol=ci;
+  const cell=rows[ri].cells[ci];
+  editColor=cell.c;
+  document.getElementById('ep-time').value=rows[ri].time;
+  document.getElementById('ep-act').value=cell.t;
+  document.getElementById('ep-sub').value=cell.s||'';
+  document.getElementById('ep-title').textContent='Editing: '+DAYS[ci]+' — '+rows[ri].time;
+  const b=document.getElementById('ep-badge');
+  b.textContent=DAYS[ci]; b.style.background=cell.c; b.style.color=getTC(cell.c);
+  buildSwatches();
+  document.getElementById('edit-panel').classList.add('open');
+  renderTable();
+  document.getElementById('edit-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function liveUpdate(){
+  if(selRow===null||selRow>=rows.length)return;
+  const t=document.getElementById('ep-act').value;
+  const s=document.getElementById('ep-sub').value;
+  rows[selRow].cells[selCol]={t,s,c:editColor};
+  rows[selRow].time=document.getElementById('ep-time').value;
+  const b=document.getElementById('ep-badge');
+  b.style.background=editColor; b.style.color=getTC(editColor);
+  renderTable();
+}
+
+function saveCell(){
+  if(selRow===null)return;
+  liveUpdate(); persist(); showToast('✓ Changes saved!');
+}
+
+function saveAll(){
+  if(selRow!==null) liveUpdate();
+  persist(); showToast('✓ All saved!');
+}
+
+function closePanel(){
+  selRow=null; selCol=null;
+  document.getElementById('edit-panel').classList.remove('open');
+  renderTable();
+}
+
+/* ── Delete functions — no confirm() needed ── */
+function deleteRow(ri){
+  /* Called from the row-op ✕ button in the time-cell */
+  rows.splice(ri,1);
+  if(selRow===ri){
+    selRow=null; selCol=null;
+    document.getElementById('edit-panel').classList.remove('open');
+  } else if(selRow!==null && selRow>ri){
+    selRow--; /* keep selection pointing to same row after shift */
+  }
+  persist(); renderTable();
+  showToast('Row deleted!');
+}
+
+function deleteSelectedRow(){
+  /* Called from the "Delete row" button in the edit panel */
+  if(selRow===null||selRow>=rows.length)return;
+  rows.splice(selRow,1);
+  selRow=null; selCol=null;
+  document.getElementById('edit-panel').classList.remove('open');
+  persist(); renderTable();
+  showToast('Row deleted!');
+}
+
+/* ── Move rows ── */
+function moveRow(ri,dir){
+  const ni=ri+dir;
+  if(ni<0||ni>=rows.length)return;
+  [rows[ri],rows[ni]]=[rows[ni],rows[ri]];
+  if(selRow===ri) selRow=ni;
+  else if(selRow===ni) selRow=ri;
+  persist(); renderTable();
+}
+
+/* ── Add row ── */
+function addRow(){
+  const r={id:'r'+nextId++,time:'⏰ New time slot',cells:DAYS.map(()=>({t:'✏️ New activity',s:'Tap to edit',c:'#E6F1FB'}))};
+  rows.push(r);
+  persist(); renderTable();
+  /* Select the first cell of the new row right away */
+  selectCell(rows.length-1,0);
+}
+
+/* ── Toast notification ── */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg||'✓ Saved!';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ── Persist to localStorage ── */
+function persist(){
+  try{localStorage.setItem('my_weekly_cal_v4',JSON.stringify(rows));}catch(e){}
+}
+
+/* ── Reset to defaults ── */
+function resetCalendar(){
+  rows=JSON.parse(JSON.stringify(DR));
+  selRow=null; selCol=null;
+  document.getElementById('edit-panel').classList.remove('open');
+  persist(); renderTable();
+  showToast('✓ Reset to original!');
+}
+
+/* ── Init ── */
+function init(){
+  try{
+    const s=localStorage.getItem('my_weekly_cal_v4');
+    rows=s?JSON.parse(s):JSON.parse(JSON.stringify(DR));
+  }catch(e){rows=JSON.parse(JSON.stringify(DR));}
+  buildLegend(); buildActGrid(); buildGirlsGrid(); buildRules(); buildStarChart(); renderTable();
+}
+init();
+</script>
+</body>
+</html>
